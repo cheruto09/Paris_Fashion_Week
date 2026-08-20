@@ -1,0 +1,14 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment/secrets
+.env
+
+# Downloaded PDFs (can be re-scraped anytime)
+data/pdfs/
+
+# VS Code settings (optional, personal preference)
+.vscode/
+#tester check if code work
+checker.py
