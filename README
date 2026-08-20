@@ -1,0 +1,66 @@
+# Paris Fashion Week Data Pipeline
+
+A Python pipeline that scrapes and parses official Paris Fashion Week calendar PDFs (FHCM) into structured JSON data; covering menswear, womenswear, and haute couture across fall/winter and spring/summer seasons.
+
+## What it does
+
+Paris Fashion Week releases official show calendars as visually-designed PDFs, with show details laid out across a 6-day grid (Tuesday–Sunday). This project turns those PDFs into clean, structured, queryable data.
+
+**Pipeline stages:**
+
+1. **`scraper.py`** — Downloads official calendar PDFs directly from FHCM's website using `requests`, given a known list of PDF URLs.
+2. **`parser.py`** — Uses `pdfplumber` to extract word-level positional data from each PDF, reconstructs the visual table structure using coordinate-based parsing, and outputs structured JSON.
+
+## Output
+
+Each parsed show becomes one JSON record:
+
+```json
+{
+  "house": "Ernest W. Baker",
+  "time": "16:30 - 19:00",
+  "show_type": "Presentation (by invitation) & Digital",
+  "date": "Tuesday, June 24th",
+  "category": "menswear_spring_summer_2025_2026"
+}
+```
+
+All records across all 6 calendars (menswear, womenswear, haute couture — fall/winter and spring/summer) are combined into a single output file: `data/raw/menswear_fw_2025_2026.json`.
+
+## How the parsing works
+
+The source PDFs are visually designed (not simple text tables), so extracting structure required:
+
+- **Column detection** — each weekday occupies a specific horizontal (`x0`) range on the page. Words are bucketed into columns based on these boundaries.
+- **Line grouping** — words with nearly identical vertical (`top`) positions are grouped into the same line.
+- **Record grouping** — lines separated by a large vertical gap are treated as distinct show records; lines close together are merged into one.
+- **Date header tracking** — day/date headers (e.g., "Tuesday, June 24th") are detected and attached to every show record that follows, until the next date header appears.
+- **Regex field extraction** — each record's raw text (e.g., `"Ernest W. Baker 16:30 - 19:00 Presentation (by invitation) & Digital"`) is split into `house`, `time`, and `show_type` fields.
+- **Category tagging** — each record is tagged with its source calendar (e.g., `menswear_spring_summer_2025_2026`), derived from its filename.
+
+## Requirements
+pip install pdfplumber requests
+
+
+## Usage
+
+```bash
+python scraper.py    # downloads PDFs into data/pdfs/
+python parser.py     # parses all PDFs, outputs combined JSON to data/raw/
+```
+
+## Project structure
+
+paris_fashion_week/
+├── scraper.py
+├── parser.py
+├── data/
+│ ├── pdfs/ # downloaded PDFs (not tracked in git)
+│ └── raw/ # parsed JSON output (tracked in git)
+├── .gitignore
+└── README.md
+
+
+## Notes
+
+This project was built as a hands-on learning exercise in coordinate-based PDF parsing, regex, and building multi-stage data pipelines from scratch in raw Python without relying on higher-level scraping/AI abstraction tools.
